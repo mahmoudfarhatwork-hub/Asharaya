@@ -3,7 +3,7 @@ name: Build Asharaya (Android + PC)
 # يشتغل تلقائي كل ما تعمل push على main، أو تقدر تشغّله يدوي من تبويب Actions
 on:
   push:
-    branches: [ main ]
+    branches: [ main, fix/v1-baseline-offline-integrity ]
   pull_request:
     branches: [ main ]
   workflow_dispatch: {}
