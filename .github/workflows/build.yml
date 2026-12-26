@@ -1,5 +1,9 @@
 name: Build Asharaya (Android + PC)
 
+concurrency:
+  group: ash-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # يشتغل تلقائي كل ما تعمل push على main، أو تقدر تشغّله يدوي من تبويب Actions
 on:
   push:
