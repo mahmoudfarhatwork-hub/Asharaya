@@ -26,6 +26,11 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: أول Import للمشروع (يبني كاش الكلاسات)
         run: |
@@ -94,6 +99,11 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: نقل الـ Export Templates لمكانهم
         run: |
@@ -159,6 +169,11 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: نقل الـ Export Templates لمكانهم
         run: |
