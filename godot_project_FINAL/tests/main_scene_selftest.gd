@@ -5,6 +5,11 @@ var passed := 0
 var failed := 0
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	var main_scene_path := str(ProjectSettings.get_setting("application/run/main_scene", ""))
 	check(main_scene_path == "res://scenes/StarterTown.tscn", "StarterTown is the configured launch scene (got %s)" % main_scene_path)
 
@@ -20,6 +25,7 @@ func _initialize() -> void:
 			check(instance.get_node_or_null("TownBuilder") != null, "starter settlement has TownBuilder")
 			check(instance.get_node_or_null("Player") != null, "starter settlement has Player")
 			instance.free()
+			packed = null
 
 	var tree_dir := "res://assets/environment/trees/common"
 	var tree_asset_text := FileAccess.get_file_as_string(tree_dir.path_join("CommonTree_1.gltf"))
@@ -37,6 +43,7 @@ func _initialize() -> void:
 					var uri := str(buffer_data.get("uri", ""))
 					check(uri != "" and FileAccess.file_exists(tree_dir.path_join(uri)), "CommonTree_1 mesh buffer exists: " + uri)
 
+	await process_frame
 	print("MAIN SCENE SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
