@@ -7,6 +7,7 @@ config_version=5
 [application]
 
 config/name="Asharaya"
+config/icon="res://assets/icons/asharaya_icon.svg"
 run/main_scene="res://scenes/StarterTown.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
