@@ -21,6 +21,22 @@ func _initialize() -> void:
 			check(instance.get_node_or_null("Player") != null, "starter settlement has Player")
 			instance.free()
 
+	var tree_dir := "res://assets/environment/trees/common"
+	var tree_asset_text := FileAccess.get_file_as_string(tree_dir.path_join("CommonTree_1.gltf"))
+	check(tree_asset_text != "", "CommonTree_1 GLTF file is readable")
+	var tree_asset: Variant = JSON.parse_string(tree_asset_text)
+	check(tree_asset is Dictionary, "CommonTree_1 GLTF is valid JSON")
+	if tree_asset is Dictionary:
+		var tree_images = tree_asset.get("images", [])
+		check(tree_images is Array and tree_images.is_empty(), "CommonTree_1 has no broken external texture references")
+		var tree_buffers = tree_asset.get("buffers", [])
+		check(tree_buffers is Array and not tree_buffers.is_empty(), "CommonTree_1 defines its mesh buffer")
+		if tree_buffers is Array:
+			for buffer_data in tree_buffers:
+				if buffer_data is Dictionary:
+					var uri := str(buffer_data.get("uri", ""))
+					check(uri != "" and FileAccess.file_exists(tree_dir.path_join(uri)), "CommonTree_1 mesh buffer exists: " + uri)
+
 	print("MAIN SCENE SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
