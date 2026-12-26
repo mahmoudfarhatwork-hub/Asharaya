@@ -121,35 +121,18 @@ jobs:
           SETTINGS_FILE="$SETTINGS_DIR/editor_settings-4.7.tres"
           test -f "$SETTINGS_FILE"
 
-          python3 - "$SETTINGS_FILE" "$JAVA_SDK_PATH" "$SDK_PATH" <<'PY'
-          import json
-          import pathlib
-          import re
-          import sys
-
-          settings_path = pathlib.Path(sys.argv[1])
-          java_path, android_path = sys.argv[2], sys.argv[3]
-          content = settings_path.read_text(encoding="utf-8")
-          if "[resource]" not in content:
-              raise SystemExit(f"Invalid Godot EditorSettings file: {settings_path}")
-
-          values = {
-              "export/android/java_sdk_path": java_path,
-              "export/android/android_sdk_path": android_path,
+          set_editor_setting() {
+            local key="$1"
+            local value="$2"
+            if grep -qE "^${key}[[:space:]]*=" "$SETTINGS_FILE"; then
+              sed -i -E "s|^${key}[[:space:]]*=.*$|${key} = \"${value}\"|" "$SETTINGS_FILE"
+            else
+              sed -i "/^\[resource\]$/a ${key} = \"${value}\"" "$SETTINGS_FILE"
+            fi
           }
-          for key, value in values.items():
-              line = f"{key} = {json.dumps(value)}"
-              pattern = re.compile(rf"^{re.escape(key)}\s*=.*$", re.MULTILINE)
-              if pattern.search(content):
-                  content = pattern.sub(lambda _match: line, content)
-              else:
-                  content = content.replace("[resource]", "[resource]\n" + line, 1)
 
-          settings_path.write_text(content, encoding="utf-8")
-          print(f"Configured Godot Android Java SDK: {java_path}")
-          print(f"Configured Godot Android SDK: {android_path}")
-          PY
-
+          set_editor_setting "export/android/java_sdk_path" "$JAVA_SDK_PATH"
+          set_editor_setting "export/android/android_sdk_path" "$SDK_PATH"
           java -version
           "$SDK_PATH/platform-tools/adb" version
 
