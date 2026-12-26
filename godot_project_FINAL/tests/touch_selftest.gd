@@ -8,6 +8,11 @@ const SIZES := [Vector2(1280, 720), Vector2(1560, 720), Vector2(800, 480), Vecto
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_layout()
 	_test_hit_test()
 	_test_controls_logic()
