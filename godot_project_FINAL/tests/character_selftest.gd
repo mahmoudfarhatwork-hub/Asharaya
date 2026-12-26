@@ -4,15 +4,26 @@ extends SceneTree
 
 var passed: int = 0
 var failed: int = 0
+var _test_roots: Array[Node] = []
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	check(QuaterniusCharacter.has_assets(), "Quaternius body and UAL files are present")
 	for gender in ["male", "female"]:
 		_test_build(gender)
 	_test_animation_is_applied()
 	_test_picker()
 	_test_play_pick()
+	for holder in _test_roots:
+		if is_instance_valid(holder):
+			holder.free()
+	_test_roots.clear()
+	await process_frame
 	print("CHARACTER SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -27,6 +38,7 @@ func check(cond: bool, label: String) -> void:
 
 func _make(gender: String) -> Node3D:
 	var holder := Node3D.new()
+	_test_roots.append(holder)
 	get_root().add_child(holder)
 	return QuaterniusCharacter.build(holder, gender, 42)
 
