@@ -139,7 +139,7 @@ jobs:
           }
           for key, value in values.items():
               line = f"{key} = {json.dumps(value)}"
-              pattern = re.compile(rf"^{re.escape(key)}\\s*=.*$", re.MULTILINE)
+              pattern = re.compile(rf"^{re.escape(key)}\s*=.*$", re.MULTILINE)
               if pattern.search(content):
                   content = pattern.sub(lambda _match: line, content)
               else:
