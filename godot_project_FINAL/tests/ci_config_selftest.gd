@@ -6,6 +6,11 @@ var failed: int = 0
 const IMAGE := "barichello/godot-ci:4.7.2"
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	var wf_path := ProjectSettings.globalize_path("res://").path_join("../.github/workflows/build.yml").simplify_path()
 	var wf := FileAccess.get_file_as_string(wf_path)
 	check(wf != "", "workflow file is readable")
@@ -16,7 +21,8 @@ func _initialize() -> void:
 			images += 1
 			check(t == "image: " + IMAGE, "docker image tag is %s (got: %s)" % [IMAGE, t])
 	check(images == 3, "all 3 jobs use the same image (found %d)" % images)
-	check(wf.find("export_templates/4.7.2.stable") != -1, "export templates path matches Godot 4.7.2")
+\tcheck(wf.find("export_templates/4.7.2.stable") != -1, "export templates path matches Godot 4.7.2")
+\tcheck(wf.find("libfontconfig1") != -1, "CI installs the fontconfig runtime dependency")
 	check(wf.find("pull_request:") != -1, "pull requests targeting main run CI")
 	check(wf.find("actions/checkout@v7.0.1") != -1, "workflow uses the verified checkout v7.0.1 release")
 	check(wf.find("actions/upload-artifact@v7.0.2") != -1, "workflow uses the verified upload-artifact v7.0.2 release")
