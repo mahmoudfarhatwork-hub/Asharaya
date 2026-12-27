@@ -1,17 +1,26 @@
 extends Node3D
-# كاميرا منظور ثالث: السحب في مساحة اليمين يدوّر الكاميرا فقط ولا يهاجم.
+# كاميرا منظور ثالث مستقلة عن دوران اللاعب؛ تظل تتبعه مكانيًا دون أن تدور معه تلقائيًا.
 
 const TOUCH_SENSITIVITY := 0.0048
 const MOUSE_SENSITIVITY := 0.0032
 const MIN_PITCH := deg_to_rad(-48.0)
 const MAX_PITCH := deg_to_rad(24.0)
 
+var _yaw := 0.0
+var _pitch := deg_to_rad(-13.0)
+
 
 func _ready() -> void:
-	rotation.x = deg_to_rad(-13.0)
+	_yaw = global_rotation.y
+	_apply_world_rotation()
 	if MobileControls.is_mobile():
 		MobileControls.camera_dragged.connect(_on_camera_dragged)
 	set_process_input(true)
+
+
+func _process(_delta: float) -> void:
+	# CameraPivot ابن للاعب لكي يتبعه، لكن اتجاهه يظل عالميًا ومستقلًا عن دوران اللاعب.
+	_apply_world_rotation()
 
 
 func _input(event: InputEvent) -> void:
@@ -26,5 +35,10 @@ func _on_camera_dragged(delta: Vector2) -> void:
 
 
 func _apply_look(delta: Vector2, sensitivity: float) -> void:
-	rotation.y -= delta.x * sensitivity
-	rotation.x = clampf(rotation.x - delta.y * sensitivity, MIN_PITCH, MAX_PITCH)
+	_yaw = wrapf(_yaw - delta.x * sensitivity, -PI, PI)
+	_pitch = clampf(_pitch - delta.y * sensitivity, MIN_PITCH, MAX_PITCH)
+	_apply_world_rotation()
+
+
+func _apply_world_rotation() -> void:
+	global_rotation = Vector3(_pitch, _yaw, 0.0)
