@@ -1,11 +1,12 @@
 extends CanvasLayer
 class_name TitleScreen
-# شاشة افتتاحية كاملة تتكيف مع أبعاد الجهاز.
+# شاشة افتتاحية كاملة بهوية Asharaya وتخطيط متجاوب.
 
 signal login_confirmed
 
 const VFX_PATH := "res://assets/vfx/particles/"
 const SOUND_PATH := "res://assets/sounds/"
+const CREST_PATH := "res://assets/ui/asharaya_crest.webp"
 
 var _login_label: Button
 var _pulse_time := 0.0
@@ -78,32 +79,42 @@ func _build_particles() -> void:
 
 
 func _build_center_login() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var content := VBoxContainer.new()
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 24)
+	content.add_theme_constant_override("separation", 14)
 	center.add_child(content)
+
+	if ResourceLoader.exists(CREST_PATH):
+		var crest := TextureRect.new()
+		crest.texture = load(CREST_PATH)
+		crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var crest_size := minf(minf(viewport_size.x * 0.44, viewport_size.y * 0.32), 190.0)
+		crest.custom_minimum_size = Vector2(crest_size, crest_size)
+		content.add_child(crest)
 
 	var game_title := Label.new()
 	game_title.text = "ASHARAYA"
 	game_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	game_title.add_theme_font_size_override("font_size", 56)
+	game_title.add_theme_font_size_override("font_size", 46)
 	game_title.modulate = Color(0.92, 0.72, 0.46)
 	content.add_child(game_title)
 
 	var subtitle := Label.new()
 	subtitle.text = "اصنع أسطورتك في عالم الظلال"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 22)
+	subtitle.add_theme_font_size_override("font_size", 20)
 	content.add_child(subtitle)
 
 	_login_label = Button.new()
 	_login_label.text = "ابدأ المغامرة"
-	_login_label.custom_minimum_size = Vector2(340, 68)
-	_login_label.add_theme_font_size_override("font_size", 24)
+	_login_label.custom_minimum_size = Vector2(minf(340.0, viewport_size.x * 0.84), 64)
+	_login_label.add_theme_font_size_override("font_size", 23)
 	_login_label.pressed.connect(_on_login_pressed)
 	_login_label.mouse_entered.connect(_on_login_hover)
 	content.add_child(_login_label)
