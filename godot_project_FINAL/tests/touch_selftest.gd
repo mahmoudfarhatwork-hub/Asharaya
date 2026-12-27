@@ -15,6 +15,7 @@ func _run_tests() -> void:
 	_test_layout()
 	_test_hit_test()
 	_test_controls_logic()
+	await _test_camera_relative_movement()
 	print("TOUCH SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -124,3 +125,26 @@ func _test_controls_logic() -> void:
 	check(not desktop_controls.attack_just_pressed, "disabled controls ignore input")
 	controls.free()
 	desktop_controls.free()
+
+
+func _test_camera_relative_movement() -> void:
+	var player = load("res://scripts/Player.gd").new()
+	player.set_physics_process(false)
+	var pivot := Node3D.new()
+	pivot.name = "CameraPivot"
+	player.add_child(pivot)
+	root.add_child(player)
+	await process_frame
+
+	var forward: Vector3 = player._camera_relative_direction(Vector2(0, -1))
+	check(forward.z < -0.99 and absf(forward.x) < 0.01, "forward movement follows camera at default yaw")
+
+	pivot.global_rotation.y = PI / 2.0
+	var rotated_forward: Vector3 = player._camera_relative_direction(Vector2(0, -1))
+	check(rotated_forward.x < -0.99 and absf(rotated_forward.z) < 0.01, "forward movement rotates with camera yaw")
+
+	var rotated_right: Vector3 = player._camera_relative_direction(Vector2(1, 0))
+	check(rotated_right.z < -0.99 and absf(rotated_right.x) < 0.01, "right movement uses camera right vector")
+
+	player.queue_free()
+	await process_frame
