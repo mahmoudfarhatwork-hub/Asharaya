@@ -1,10 +1,19 @@
 name: Build Asharaya (Android + PC)
 
+concurrency:
+  group: ash-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # يشتغل تلقائي كل ما تعمل push على main، أو تقدر تشغّله يدوي من تبويب Actions
 on:
   push:
+    branches: [ main, fix/v1-baseline-offline-integrity ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 env:
   # لو مسار مشروع جودوت جوه الريبو مختلف، غيّر السطر ده بس
@@ -18,14 +27,24 @@ jobs:
       image: barichello/godot-ci:4.7.2
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: أول Import للمشروع (يبني كاش الكلاسات)
         run: |
           cd "$GODOT_PROJECT_DIR"
           godot --headless --editor --quit --path . || true
+
+      - name: اختبار مشهد التشغيل الافتراضي ومدينة البداية
+        run: |
+          cd "$GODOT_PROJECT_DIR"
+          godot --headless --path . --script res://tests/main_scene_selftest.gd
 
       - name: اختبار عقل الـ NPCs (بدون واجهة)
         run: |
@@ -81,9 +100,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: نقل الـ Export Templates لمكانهم
         run: |
@@ -95,6 +119,37 @@ jobs:
           cd "$GODOT_PROJECT_DIR"
           godot --headless --editor --quit --path . || true
 
+      - name: Configure Android export SDK paths for Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAVA_BIN="$(readlink -f "$(command -v java)")"
+          JAVA_SDK_PATH="${JAVA_HOME:-$(dirname "$(dirname "$JAVA_BIN")")}"
+          SDK_PATH="${ANDROID_HOME:-/usr/lib/android-sdk}"
+
+          test -x "$JAVA_SDK_PATH/bin/java"
+          test -x "$SDK_PATH/platform-tools/adb"
+          test -d "$SDK_PATH/build-tools"
+
+          SETTINGS_DIR="$HOME/.config/godot"
+          SETTINGS_FILE="$SETTINGS_DIR/editor_settings-4.7.tres"
+          test -f "$SETTINGS_FILE"
+
+          set_editor_setting() {
+            local key="$1"
+            local value="$2"
+            if grep -qE "^${key}[[:space:]]*=" "$SETTINGS_FILE"; then
+              sed -i -E "s|^${key}[[:space:]]*=.*$|${key} = \"${value}\"|" "$SETTINGS_FILE"
+            else
+              sed -i "/^\[resource\]$/a ${key} = \"${value}\"" "$SETTINGS_FILE"
+            fi
+          }
+
+          set_editor_setting "export/android/java_sdk_path" "$JAVA_SDK_PATH"
+          set_editor_setting "export/android/android_sdk_path" "$SDK_PATH"
+          java -version
+          "$SDK_PATH/platform-tools/adb" version
+
       - name: تصدير APK (Debug — كفاية للتجربة مع الأصحاب)
         run: |
           cd "$GODOT_PROJECT_DIR"
@@ -102,7 +157,7 @@ jobs:
           godot --headless --verbose --path . --export-debug "Android (Low-End)" builds/android/Asharaya.apk
 
       - name: رفع الـ APK كملف تحمّله من صفحة الـ Action
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: Asharaya-Android-APK
           path: ${{ env.GODOT_PROJECT_DIR }}/builds/android/Asharaya.apk
@@ -115,9 +170,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           lfs: true
+      - name: Install fontconfig runtime dependency
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core
+          rm -rf /var/lib/apt/lists/*
 
       - name: نقل الـ Export Templates لمكانهم
         run: |
@@ -142,7 +202,7 @@ jobs:
           godot --headless --path . --export-release "Linux Desktop" builds/linux/Asharaya.x86_64
 
       - name: رفع نسخ الـ PC
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: Asharaya-PC-Builds
           path: |

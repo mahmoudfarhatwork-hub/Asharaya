@@ -8,6 +8,11 @@ var failed: int = 0
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_device_id()
 	_test_lan_identity()
 	_test_state_sanitizer()

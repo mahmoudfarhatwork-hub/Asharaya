@@ -7,6 +7,11 @@ var failed: int = 0
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_facing()
 	_test_pick()
 	print("COMBAT SELFTEST: %d passed, %d failed" % [passed, failed])

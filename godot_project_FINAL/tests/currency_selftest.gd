@@ -5,13 +5,24 @@ extends SceneTree
 var passed: int = 0
 var failed: int = 0
 var CS = load("res://scripts/CurrencySystem.gd")
+var _created_nodes: Array[Node] = []
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_conversion()
 	_test_spend()
 	_test_negative_amounts()
 	_test_load_state()
+	for created_node in _created_nodes:
+		if is_instance_valid(created_node):
+			created_node.free()
+	_created_nodes.clear()
+	await process_frame
 	print("CURRENCY SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -26,6 +37,7 @@ func check(cond: bool, label: String) -> void:
 
 func _fresh():
 	var c = CS.new()
+	_created_nodes.append(c)
 	for k in c.wallet.keys():
 		c.wallet[k] = 0
 	return c

@@ -8,6 +8,11 @@ var failed: int = 0
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	var brain := NPCBrain.new()
 	brain.rng.seed = 20260101
 	_test_language()
@@ -20,6 +25,8 @@ func _initialize() -> void:
 	_test_location_and_time(brain)
 	_test_behavior(brain)
 	_test_memory_roundtrip(brain)
+	brain.free()
+	await process_frame
 	print("NPC SELFTEST: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
